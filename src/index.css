@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@theme {
+  --color-reserve-green: #2D6A2E;
+  --color-reserve-green-light: #4A8C4B;
+  --color-reserve-green-dark: #1B5E20;
+  --color-reserve-dark: #1a1a1a;
+  --color-reserve-cream: #F5F1EB;
+  --color-reserve-orange: #E67E22;
+  --color-reserve-red: #D32F2F;
+  --color-reserve-gray: #6B7280;
+  --color-reserve-gray-light: #F9FAFB;
+  --color-reserve-gray-border: #E5E7EB;
+
+  --font-serif: 'DM Serif Display', Georgia, serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-reserve-cream text-reserve-dark font-sans antialiased;
+  }
+}
+
+/* Custom Utilities / Overrides if needed */
+.glass-effect {
+  @apply bg-white/80 backdrop-blur-md border border-white/20;
+}
