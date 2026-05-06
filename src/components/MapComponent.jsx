@@ -143,25 +143,27 @@ const MapComponent = ({ center = defaultCenter, zoom = 13, markers = [] }) => {
       onUnmount={onUnmount}
     >
       {/* User location pulse marker */}
-      <Marker
-        position={center}
-        icon={{
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 10,
-          fillColor: "#4A8C4B",
-          fillOpacity: 0.2,
-          strokeWeight: 2,
-          strokeColor: "#ffffff"
-        }}
-      />
+      {window.google && (
+        <Marker
+          position={center}
+          icon={{
+            path: window.google.maps.SymbolPath.CIRCLE,
+            scale: 10,
+            fillColor: "#4A8C4B",
+            fillOpacity: 0.2,
+            strokeWeight: 2,
+            strokeColor: "#ffffff"
+          }}
+        />
+      )}
       
       {/* Custom Markers */}
-      {markers.map((marker, idx) => (
+      {window.google && markers.map((marker, idx) => (
         <Marker 
           key={idx} 
           position={marker.position}
           icon={{
-            path: google.maps.SymbolPath.CIRCLE,
+            path: window.google.maps.SymbolPath.CIRCLE,
             scale: 8,
             fillColor: marker.color || "#2D6A2E",
             fillOpacity: 1,

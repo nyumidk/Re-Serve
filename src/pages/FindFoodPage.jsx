@@ -1,24 +1,50 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import MapComponent from '../components/MapComponent';
 import ListingCard from '../components/ListingCard';
 import CategoryFilter from '../components/CategoryFilter';
+import { getActiveListings } from '../services/firestoreService';
 
 const FindFoodPage = () => {
   const [activeCategory, setActiveCategory] = useState('all');
-  const [expiringSoon, setExpiringSoon] = useState(true);
+  const [expiringSoon, setExpiringSoon] = useState(false);
+  const [harvests, setHarvests] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const mockHarvests = [
-    { id: 1, title: 'Morning Sourdough Batch', category: 'BAKERY', quantity: 15, unit: 'UNITS', timeRemaining: '45m', donor: 'Hearth & Flour Bakery', distance: 0.8, image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400&h=400&fit=crop' },
-    { id: 2, title: 'Assorted Organic Greens', category: 'VEGGIES', quantity: 20, unit: 'KG', timeRemaining: '4h', donor: 'Valley Fresh Market', distance: 2.4, image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&h=400&fit=crop' },
-    { id: 3, title: 'Gourmet Box Lunches', category: 'PREPARED', quantity: 12, unit: 'BOXES', timeRemaining: '2h', donor: 'Blue Plate Catering', distance: 1.1, image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=400&fit=crop' },
-  ];
+  useEffect(() => {
+    const fetchHarvests = async () => {
+      const { data, error } = await getActiveListings();
+      if (!error && data) {
+        setHarvests(data);
+      }
+      setLoading(false);
+    };
+    fetchHarvests();
+  }, []);
 
-  const mapMarkers = [
-    { position: { lat: 40.7150, lng: -74.0100 }, color: '#E67E22' }, // Orange - prepared
-    { position: { lat: 40.7200, lng: -74.0050 }, color: '#2D6A2E' }, // Green - veggies
-    { position: { lat: 40.7100, lng: -73.9950 }, color: '#2D6A2E' }, // Green
-  ];
+  const filteredHarvests = useMemo(() => {
+    return harvests.filter(harvest => {
+      const categoryMatch = activeCategory === 'all' || harvest.category?.toLowerCase() === activeCategory.toLowerCase();
+      const expiryMatch = !expiringSoon || harvest.isExpiring;
+      return categoryMatch && expiryMatch;
+    });
+  }, [harvests, activeCategory, expiringSoon]);
+
+  const mapCenter = { lat: 37.7749, lng: -122.4194 }; // San Francisco
+
+  const mapMarkers = useMemo(() => {
+    return filteredHarvests.map((harvest, idx) => ({
+      position: { 
+        lat: mapCenter.lat + (Math.random() - 0.5) * 0.02, 
+        lng: mapCenter.lng + (Math.random() - 0.5) * 0.02 
+      },
+      color: harvest.category === 'PREPARED' ? '#E67E22' : '#2D6A2E'
+    }));
+  }, [filteredHarvests]);
+
+  const handleRequest = (listing) => {
+    alert(`Request sent for ${listing.name || listing.title}! The donor will be notified.`);
+  };
 
   return (
     <div className="h-screen flex flex-col overflow-hidden bg-reserve-cream">
@@ -28,7 +54,7 @@ const FindFoodPage = () => {
         
         {/* Map Area (Left) */}
         <div className="w-full md:w-1/2 h-[40vh] md:h-full relative">
-          <MapComponent markers={mapMarkers} />
+          <MapComponent center={mapCenter} markers={mapMarkers} />
           
           {/* Live Activity Overlay */}
           <div className="absolute top-6 left-6 bg-white/90 backdrop-blur-md px-4 py-3 rounded-2xl shadow-lg border border-white/50 flex items-center gap-3">
@@ -38,7 +64,7 @@ const FindFoodPage = () => {
             </div>
             <div>
               <p className="text-[10px] font-bold text-reserve-green uppercase tracking-wider mb-0.5">Live Activity</p>
-              <p className="text-sm font-bold text-reserve-dark">14 New Harvests available</p>
+              <p className="text-sm font-bold text-reserve-dark">{filteredHarvests.length} Harvests available</p>
             </div>
           </div>
         </div>
@@ -68,9 +94,18 @@ const FindFoodPage = () => {
           </div>
 
           <div className="flex-1 overflow-y-auto p-6 md:p-8 space-y-4 bg-gray-50/50">
-            {mockHarvests.map(harvest => (
-              <ListingCard key={harvest.id} listing={harvest} />
-            ))}
+            {loading ? (
+              <div className="flex items-center justify-center h-64 text-reserve-gray">Loading harvests...</div>
+            ) : filteredHarvests.length > 0 ? (
+              filteredHarvests.map(harvest => (
+                <ListingCard key={harvest.id} listing={harvest} onRequest={() => handleRequest(harvest)} />
+              ))
+            ) : (
+              <div className="flex flex-col items-center justify-center h-64 text-reserve-gray">
+                <p className="text-lg font-medium">No harvests match your filters.</p>
+                <button onClick={() => {setActiveCategory('all'); setExpiringSoon(false);}} className="text-reserve-green font-bold mt-2 hover:underline">Clear all filters</button>
+              </div>
+            )}
           </div>
 
           {/* Floating New Contribution Toast inside panel */}

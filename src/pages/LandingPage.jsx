@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
-import Footer from '../components/Footer';
 import Button from '../components/Button';
 import StatCard from '../components/StatCard';
 import Card from '../components/Card';
@@ -35,13 +34,11 @@ const LandingPage = () => {
           
           <div className="w-full md:w-1/2 relative">
             <div className="relative rounded-[2rem] overflow-hidden shadow-2xl">
-              {/* Placeholder for hero image */}
-              <div className="aspect-[4/3] bg-reserve-dark flex items-center justify-center">
-                <div className="text-reserve-cream text-center p-8">
-                   [Kitchen Hero Image]<br/>
-                   Run phase 7 to generate assets.
-                </div>
-              </div>
+              <img 
+                src="file:///C:/Users/Neha%20Yadav/.gemini/antigravity/brain/d051e9bf-4f51-4468-8458-9ae8257007f6/kitchen_hero_image_1778077558436.png" 
+                alt="Professional Kitchen" 
+                className="w-full aspect-[4/3] object-cover"
+              />
             </div>
             {/* Overlay Badge */}
             <div className="absolute -bottom-6 -left-6 bg-white/90 backdrop-blur-md p-4 rounded-xl shadow-xl flex items-center gap-4">
@@ -178,8 +175,6 @@ const LandingPage = () => {
           </div>
         </section>
       </main>
-
-      <Footer />
     </div>
   );
 };

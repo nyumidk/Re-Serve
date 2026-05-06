@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
-import Footer from '../components/Footer';
 import Button from '../components/Button';
 import StatCard from '../components/StatCard';
 import ListingCard from '../components/ListingCard';
@@ -9,17 +8,27 @@ import BarChart from '../components/BarChart';
 import Toast from '../components/Toast';
 import { useAuth } from '../hooks/useAuth';
 import { Link } from 'react-router-dom';
+import { getActiveListings } from '../services/firestoreService';
 
 const DashboardPage = () => {
   const { user } = useAuth();
   const [showToast, setShowToast] = useState(true);
+  const [filterStatus, setFilterStatus] = useState('All');
+  const [listings, setListings] = useState([]);
+  const [loading, setLoading] = useState(true);
   
-  // Dummy data
-  const listings = [
-    { id: 1, title: '10kg Pasta - Whole Grain', status: 'Available', timeRemaining: '2h', image: 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=200&h=200&fit=crop' },
-    { id: 2, title: 'Box of Organic Veggies', status: 'Requested', location: 'Central Market Depot', image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=200&h=200&fit=crop' },
-    { id: 3, title: 'Artisan Bread Assortment', status: 'Picked Up', donor: 'NGO: Hope Kitchen', image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=200&h=200&fit=crop' }
-  ];
+  useEffect(() => {
+    const fetchListings = async () => {
+      const { data, error } = await getActiveListings();
+      if (!error && data) {
+        setListings(data);
+      }
+      setLoading(false);
+    };
+    fetchListings();
+  }, []);
+
+  const filteredListings = listings.filter(l => filterStatus === 'All' || l.status.toLowerCase() === filterStatus.toLowerCase());
 
   const firstName = user?.displayName ? user.displayName.split(' ')[0] : 'Arthur';
 
@@ -36,9 +45,11 @@ const DashboardPage = () => {
             <p className="text-reserve-gray text-lg">Your contributions today are nourishing 124 families in your local community.</p>
           </div>
           <div className="flex flex-col sm:flex-row gap-4 shrink-0">
-            <Button variant="secondary" icon={() => <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>}>
-              FULL REPORT
-            </Button>
+            <Link to="/impact">
+              <Button variant="secondary" icon={() => <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>}>
+                FULL REPORT
+              </Button>
+            </Link>
             <Link to="/donate">
               <Button variant="primary" icon={() => <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" /></svg>}>
                 ADD NEW DONATION
@@ -58,7 +69,7 @@ const DashboardPage = () => {
           />
           <StatCard 
             title="Active Listings" 
-            value="12" 
+            value={listings.length.toString()} 
             subtext={<><svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>4 New Today</>}
             className="shadow-sm border-0"
           />
@@ -77,12 +88,34 @@ const DashboardPage = () => {
           <div className="lg:col-span-2">
             <div className="flex justify-between items-end mb-6">
               <h2 className="text-2xl font-serif text-reserve-dark">Active Listings</h2>
-              <button className="text-sm font-bold text-reserve-green hover:underline">View All</button>
+              <div className="flex gap-2">
+                {['All', 'Available', 'Requested'].map(status => (
+                  <button 
+                    key={status}
+                    onClick={() => setFilterStatus(status)}
+                    className={`text-xs font-bold px-3 py-1 rounded-full transition-all ${
+                      filterStatus === status 
+                      ? 'bg-reserve-green text-white' 
+                      : 'bg-white text-reserve-gray border border-gray-200 hover:border-reserve-green'
+                    }`}
+                  >
+                    {status.toUpperCase()}
+                  </button>
+                ))}
+              </div>
             </div>
             <Card className="p-2 space-y-2 border-0 shadow-sm bg-white">
-              {listings.map(listing => (
-                <ListingCard key={listing.id} listing={listing} compact />
-              ))}
+              {loading ? (
+                <div className="p-12 text-center text-reserve-gray">Loading listings...</div>
+              ) : filteredListings.length > 0 ? (
+                filteredListings.map(listing => (
+                  <ListingCard key={listing.id} listing={listing} compact />
+                ))
+              ) : (
+                <div className="p-12 text-center text-reserve-gray text-sm">
+                  No {filterStatus.toLowerCase()} listings found.
+                </div>
+              )}
             </Card>
           </div>
 
@@ -119,7 +152,6 @@ const DashboardPage = () => {
         />
       )}
 
-      <Footer />
     </div>
   );
 };
