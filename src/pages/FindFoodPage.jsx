@@ -30,7 +30,23 @@ const FindFoodPage = () => {
     });
   }, [harvests, activeCategory, expiringSoon]);
 
-  const mapCenter = { lat: 37.7749, lng: -122.4194 }; // San Francisco
+  const [mapCenter, setMapCenter] = useState({ lat: 37.7749, lng: -122.4194 }); // San Francisco default
+
+  useEffect(() => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setMapCenter({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude
+          });
+        },
+        () => {
+          console.log("Geolocation permission denied. Falling back to SF.");
+        }
+      );
+    }
+  }, []);
 
   const mapMarkers = useMemo(() => {
     return filteredHarvests.map((harvest, idx) => ({
@@ -40,7 +56,7 @@ const FindFoodPage = () => {
       },
       color: harvest.category === 'PREPARED' ? '#E67E22' : '#2D6A2E'
     }));
-  }, [filteredHarvests]);
+  }, [filteredHarvests, mapCenter]);
 
   const handleRequest = (listing) => {
     alert(`Request sent for ${listing.name || listing.title}! The donor will be notified.`);
